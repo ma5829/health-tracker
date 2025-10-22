@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康管理トラッカー - 減量サポート</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-color);
+            transform: scale(1.1);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--primary-color);
+        }
+
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .card-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .meal-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .meal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .meal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .meal-total {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--bg-color);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .food-info {
+            flex: 1;
+        }
+
+        .food-name {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .food-nutrients {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .food-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn-icon:hover {
+            background: var(--border-color);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 16px;
+            background: var(--bg-color);
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-unit {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .menu-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .menu-card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+            border-color: var(--primary-color);
+        }
+
+        .menu-day {
+            font-size: 12px;
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .menu-meal-type {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .menu-items {
+            list-style: none;
+            margin-bottom: 12px;
+        }
+
+        .menu-items li {
+            padding: 4px 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .menu-nutrients {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            font-size: 12px;
+        }
+
+        .workout-entry {
+            background: var(--bg-color);
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .workout-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .workout-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .workout-details {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .close-modal {
+            background: transparent;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        .close-modal:hover {
+            background: var(--border-color);
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary-color);
+            border: 1px solid var(--secondary-color);
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+            border: 1px solid var(--warning-color);
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary-color);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                gap: 5px;
+            }
+
+            .tab {
+                padding: 10px 12px;
+                font-size: 12px;
+            }
+
+            .modal-content {
+                padding: 20px;
+            }
+
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-controls {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .btn {
+                font-size: 13px;
+                padding: 10px 16px;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            margin-bottom: 24px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>🎯 健康管理トラッカー</h1>
+            <div class="header-controls">
+                <button class="theme-toggle" onclick="toggleTheme()" title="テーマ切替">🌓</button>
+                <button class="btn btn-outline" onclick="exportData()">📤 出力</button>
+                <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📥 取込</button>
+                <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importData(event)">
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dashboard')">📊 ホーム</button>
+            <button class="tab" onclick="switchTab('recommend')">🤖 おすすめ</button>
+            <button class="tab" onclick="switchTab('meals')">🍽️ 食事</button>
+            <button class="tab" onclick="switchTab('menu')">📋 メニュー</button>
+            <button class="tab" onclick="switchTab('workout')">💪 運動</button>
+            <button class="tab" onclick="switchTab('weight')">⚖️ 体重</button>
+            <button class="tab" onclick="switchTab('progress')">📈 進捗</button>
+        </div>
+
+        <!-- ダッシュボード -->
+        <div id="dashboard" class="tab-content active">
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-title">今日の摂取カロリー</div>
+                    <div class="card-value" id="todayIntake">0 <span style="font-size: 18px;">kcal</span></div>
+                    <div class="card-subtitle">目標: 1,900 kcal</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="intakeProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">今日の消費カロリー</div>
+                    <div class="card-value" id="todayBurn">0 <span style="font-size: 18px;">kcal</span></div>
+                    <div class="card-subtitle">目標: 550 kcal</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="burnProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">カロリー収支</div>
+                    <div class="card-value" id="calorieBalance">0 <span style="font-size: 18px;">kcal</span></div>
+                    <div class="card-subtitle">目標赤字: -875 kcal</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">現在の体重</div>
+                    <div class="card-value" id="currentWeight">89.0 <span style="font-size: 18px;">kg</span></div>
+                    <div class="card-subtitle">目標: 74.0 kg (-15.0 kg)</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="weightProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 20px;">📅 目標までのロードマップ</h3>
+                <div id="goalAlert"></div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">目標日</div>
+                        <div class="stat-value">2025年3月</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">残り日数</div>
+                        <div class="stat-value" id="daysRemaining">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">必要減量</div>
+                        <div class="stat-value" id="weightToLose">15.0 <span class="stat-unit">kg</span></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">週間ペース</div>
+                        <div class="stat-value">0.88 <span class="stat-unit">kg/週</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 20px;">🥗 今日の栄養バランス</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">タンパク質</div>
+                        <div class="stat-value"><span id="todayProtein">0</span> / 178 <span class="stat-unit">g</span></div>
+                        <div class="progress-bar" style="margin-top: 8px;">
+                            <div class="progress-fill" id="proteinProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">脂質</div>
+                        <div class="stat-value"><span id="todayFat">0</span> / 42 <span class="stat-unit">g</span></div>
+                        <div class="progress-bar" style="margin-top: 8px;">
+                            <div class="progress-fill" id="fatProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">炭水化物</div>
+                        <div class="stat-value"><span id="todayCarbs">0</span> / 202 <span class="stat-unit">g</span></div>
+                        <div class="progress-bar" style="margin-top: 8px;">
+                            <div class="progress-fill" id="carbsProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AIおすすめメニュー -->
+        <div id="recommend" class="tab-content">
+            <h2 style="margin-bottom: 20px;">🤖 今日のおすすめメニュー</h2>
+            <div class="alert alert-success">
+                残りの摂取可能カロリーと栄養バランスから、AIが最適な食事メニューを提案します。
+            </div>
+            
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 style="margin-bottom: 16px;">📊 現在の状況</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">残り摂取可能カロリー</div>
+                        <div class="stat-value" id="remainingCalories">1900 <span class="stat-unit">kcal</span></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">タンパク質 残り</div>
+                        <div class="stat-value" id="remainingProtein">178 <span class="stat-unit">g</span></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">脂質 残り</div>
+                        <div class="stat-value" id="remainingFat">42 <span class="stat-unit">g</span></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">炭水化物 残り</div>
+                        <div class="stat-value" id="remainingCarbs">202 <span class="stat-unit">g</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 20px;">
+                <button class="btn btn-primary" onclick="generateRecommendations()" style="font-size: 16px; padding: 16px 32px;">✨ おすすめメニューを生成</button>
+            </div>
+
+            <div id="recommendationsContainer"></div>
+        </div>
+
+        <!-- 食事記録 -->
+        <div id="meals" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h2>食事記録</h2>
+                <button class="btn btn-primary" onclick="openAddFoodModal()">➕ 食品を追加</button>
+            </div>
+
+            <div id="mealsContainer">
+                <!-- 朝食 -->
+                <div class="meal-section">
+                    <div class="meal-header">
+                        <div class="meal-title">🌅 朝食</div>
+                        <div class="meal-total" id="breakfastTotal">0 kcal</div>
+                    </div>
+                    <div id="breakfastItems"></div>
+                    <button class="btn btn-outline" onclick="openAddFoodModal('breakfast')" style="width: 100%; margin-top: 12px;">➕ 追加</button>
+                </div>
+
+                <!-- 昼食 -->
+                <div class="meal-section">
+                    <div class="meal-header">
+                        <div class="meal-title">☀️ 昼食</div>
+                        <div class="meal-total" id="lunchTotal">0 kcal</div>
+                    </div>
+                    <div id="lunchItems"></div>
+                    <button class="btn btn-outline" onclick="openAddFoodModal('lunch')" style="width: 100%; margin-top: 12px;">➕ 追加</button>
+                </div>
+
+                <!-- 夕食 -->
+                <div class="meal-section">
+                    <div class="meal-header">
+                        <div class="meal-title">🌙 夕食</div>
+                        <div class="meal-total" id="dinnerTotal">0 kcal</div>
+                    </div>
+                    <div id="dinnerItems"></div>
+                    <button class="btn btn-outline" onclick="openAddFoodModal('dinner')" style="width: 100%; margin-top: 12px;">➕ 追加</button>
+                </div>
+
+                <!-- 間食 -->
+                <div class="meal-section">
+                    <div class="meal-header">
+                        <div class="meal-title">🍎 間食</div>
+                        <div class="meal-total" id="snackTotal">0 kcal</div>
+                    </div>
+                    <div id="snackItems"></div>
+                    <button class="btn btn-outline" onclick="openAddFoodModal('snack')" style="width: 100%; margin-top: 12px;">➕ 追加</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 週間メニュー提案 -->
+        <div id="menu" class="tab-content">
+            <h2 style="margin-bottom: 20px;">📋 1週間メニュー提案</h2>
+            <div class="alert alert-success">
+                栄養バランスの整った1週間のメニューです。クリックで食事記録に追加できます。
+            </div>
+            <div id="weeklyMenuContainer" class="menu-grid"></div>
+        </div>
+
+        <!-- トレーニング記録 -->
+        <div id="workout" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h2>トレーニング記録</h2>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="openAddWorkoutModal('strength')">🏋️ 筋トレ</button>
+                    <button class="btn btn-secondary" onclick="openAddWorkoutModal('cardio')">🏃 有酸素</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 16px;">今日の運動消費カロリー</h3>
+                <div class="stat-item" style="background: transparent;">
+                    <div class="stat-value"><span id="workoutCalories">0</span> / 550 <span class="stat-unit">kcal</span></div>
+                    <div class="progress-bar" style="margin-top: 12px;">
+                        <div class="progress-fill" id="workoutProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 16px;">🏋️ 筋トレ記録</h3>
+                <div id="strengthWorkouts"></div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 16px;">🏃 有酸素運動記録</h3>
+                <div id="cardioWorkouts"></div>
+            </div>
+        </div>
+
+        <!-- 体重記録 -->
+        <div id="weight" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h2>体重・体組成記録</h2>
+                <button class="btn btn-primary" onclick="openAddWeightModal()">➕ 記録追加</button>
+            </div>
+
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-title">最新体重</div>
+                    <div class="card-value"><span id="latestWeight">89.0</span> <span style="font-size: 18px;">kg</span></div>
+                    <div class="card-subtitle" id="weightChange">開始時から 0.0 kg</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">最新体脂肪率</div>
+                    <div class="card-value"><span id="latestBodyFat">-</span> <span style="font-size: 18px;">%</span></div>
+                    <div class="card-subtitle" id="bodyFatChange">-</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">BMI</div>
+                    <div class="card-value" id="currentBMI">26.6</div>
+                    <div class="card-subtitle">目標BMI: 22.1</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">達成率</div>
+                    <div class="card-value"><span id="achievementRate">0</span> <span style="font-size: 18px;">%</span></div>
+                    <div class="card-subtitle">目標まで <span id="remainingWeight">15.0</span> kg</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 20px;">体重推移グラフ</h3>
+                <div class="chart-container">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 20px;">記録履歴</h3>
+                <div id="weightHistory"></div>
+            </div>
+        </div>
+
+        <!-- 進捗管理 -->
+        <div id="progress" class="tab-content">
+            <h2 style="margin-bottom: 20px;">📈 進捗管理</h2>
+
+            <div class="card">
+                <h3 style="margin-bottom: 20px;">カロリー収支推移（過去7日間）</h3>
+                <div class="chart-container">
+                    <canvas id="calorieChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 20px;">PFCバランス推移（過去7日間）</h3>
+                <div class="chart-container">
+                    <canvas id="pfcChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 20px;">📊 週間サマリー</h3>
+                <div id="weeklySummary" class="stats-grid"></div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 20px;">🎯 月次進捗予測</h3>
+                <div id="monthlyPrediction"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 食品追加モーダル -->
+    <div id="addFoodModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">食品を追加</h3>
+                <button class="close-modal" onclick="closeModal('addFoodModal')">✕</button>
+            </div>
+            <div class="form-group">
+                <label>食事タイプ</label>
+                <select id="mealType">
+                    <option value="breakfast">朝食</option>
+                    <option value="lunch">昼食</option>
+                    <option value="dinner">夕食</option>
+                    <option value="snack">間食</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>食品名</label>
+                <input type="text" id="foodName" placeholder="例：鶏むね肉">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>カロリー (kcal)</label>
+                    <input type="number" id="foodCalories" placeholder="例：165">
+                </div>
+                <div class="form-group">
+                    <label>量 (g)</label>
+                    <input type="number" id="foodAmount" placeholder="例：100">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>タンパク質 (g)</label>
+                    <input type="number" step="0.1" id="foodProtein" placeholder="例：31.0">
+                </div>
+                <div class="form-group">
+                    <label>脂質 (g)</label>
+                    <input type="number" step="0.1" id="foodFat" placeholder="例：1.9">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>炭水化物 (g)</label>
+                <input type="number" step="0.1" id="foodCarbs" placeholder="例：0">
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="addFood()">追加</button>
+        </div>
+    </div>
+
+    <!-- トレーニング追加モーダル -->
+    <div id="addWorkoutModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="workoutModalTitle">トレーニングを追加</h3>
+                <button class="close-modal" onclick="closeModal('addWorkoutModal')">✕</button>
+            </div>
+            <input type="hidden" id="workoutType">
+            
+            <div id="strengthForm" style="display: none;">
+                <div class="form-group">
+                    <label>種目名</label>
+                    <input type="text" id="exerciseName" placeholder="例：ベンチプレス">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>重量 (kg)</label>
+                        <input type="number" id="exerciseWeight" placeholder="例：60">
+                    </div>
+                    <div class="form-group">
+                        <label>セット数</label>
+                        <input type="number" id="exerciseSets" placeholder="例：3">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>レップ数</label>
+                    <input type="number" id="exerciseReps" placeholder="例：10">
+                </div>
+            </div>
+
+            <div id="cardioForm" style="display: none;">
+                <div class="form-group">
+                    <label>運動種類</label>
+                    <select id="cardioType">
+                        <option value="running">ランニング</option>
+                        <option value="walking">ウォーキング</option>
+                        <option value="cycling">サイクリング</option>
+                        <option value="swimming">水泳</option>
+                        <option value="elliptical">エリプティカル</option>
+                        <option value="stairclimber">ステアクライマー</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>時間 (分)</label>
+                    <input type="number" id="cardioMinutes" placeholder="例：30">
+                </div>
+                <div class="form-group">
+                    <label>消費カロリー (kcal)</label>
+                    <input type="number" id="cardioCalories" placeholder="例：300">
+                </div>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" onclick="addWorkout()">追加</button>
+        </div>
+    </div>
+
+    <!-- 体重記録追加モーダル -->
+    <div id="addWeightModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">体重・体組成を記録</h3>
+                <button class="close-modal" onclick="closeModal('addWeightModal')">✕</button>
+            </div>
+            <div class="form-group">
+                <label>日付</label>
+                <input type="date" id="weightDate">
+            </div>
+            <div class="form-group">
+                <label>体重 (kg)</label>
+                <input type="number" step="0.1" id="weightValue" placeholder="例：89.0">
+            </div>
+            <div class="form-group">
+                <label>体脂肪率 (%) - オプション</label>
+                <input type="number" step="0.1" id="bodyFatValue" placeholder="例：25.0">
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="addWeight()">記録</button>
+        </div>
+    </div>
+
+    <script>
+        // データストア
+        let appData = {
+            profile: {
+                height: 183,
+                startWeight: 89,
+                targetWeight: 74,
+                targetDate: '2025-03-31',
+                dailyCalorieTarget: 1900,
+                dailyBurnTarget: 550,
+                proteinTarget: 178,
+                fatTarget: 42,
+                carbsTarget: 202
+            },
+            meals: {},
+            workouts: {},
+            weights: []
+        };
+
+        // 週間メニューデータ
+        const weeklyMenu = [
+            {
+                day: '月曜日',
+                breakfast: {
+                    name: '高タンパク朝食',
+                    items: ['玄米ご飯 150g', '納豆 1パック', '卵焼き 2個分', 'ほうれん草お浸し', '味噌汁'],
+                    calories: 450,
+                    protein: 28,
+                    fat: 12,
+                    carbs: 58
+                },
+                lunch: {
+                    name: '鶏むね肉定食',
+                    items: ['鶏むね肉グリル 150g', '玄米ご飯 180g', 'サラダ', 'わかめスープ'],
+                    calories: 580,
+                    protein: 52,
+                    fat: 8,
+                    carbs: 72
+                },
+                dinner: {
+                    name: '魚中心の夕食',
+                    items: ['サーモン 120g', '玄米ご飯 150g', '温野菜', '豆腐味噌汁'],
+                    calories: 520,
+                    protein: 45,
+                    fat: 15,
+                    carbs: 55
+                },
+                snack: {
+                    name: '間食',
+                    items: ['プロテインシェイク', 'アーモンド 20g', 'りんご 1/2個'],
+                    calories: 280,
+                    protein: 28,
+                    fat: 10,
+                    carbs: 25
+                }
+            },
+            {
+                day: '火曜日',
+                breakfast: {
+                    name: 'オートミール朝食',
+                    items: ['オートミール 80g', 'プロテイン 30g', 'バナナ 1本', 'アーモンドミルク'],
+                    calories: 480,
+                    protein: 32,
+                    fat: 10,
+                    carbs: 62
+                },
+                lunch: {
+                    name: '豚ヒレ肉定食',
+                    items: ['豚ヒレ肉 150g', 'さつまいも 150g', 'ブロッコリー', '味噌汁'],
+                    calories: 550,
+                    protein: 48,
+                    fat: 9,
+                    carbs: 65
+                },
+                dinner: {
+                    name: '鶏肉野菜炒め',
+                    items: ['鶏もも肉(皮なし) 150g', '玄米ご飯 150g', '野菜炒め', '卵スープ'],
+                    calories: 540,
+                    protein: 46,
+                    fat: 12,
+                    carbs: 58
+                },
+                snack: {
+                    name: '間食',
+                    items: ['ゆで卵 2個', 'ギリシャヨーグルト', 'ブルーベリー'],
+                    calories: 260,
+                    protein: 24,
+                    fat: 11,
+                    carbs: 18
+                }
+            },
+            {
+                day: '水曜日',
+                breakfast: {
+                    name: '和定食',
+                    items: ['玄米ご飯 150g', '焼き魚(鮭) 80g', '納豆', '野菜の煮物', '味噌汁'],
+                    calories: 470,
+                    protein: 32,
+                    fat: 11,
+                    carbs: 60
+                },
+                lunch: {
+                    name: 'ステーキ定食',
+                    items: ['赤身ステーキ 150g', '玄米ご飯 180g', 'サラダ', 'コンソメスープ'],
+                    calories: 600,
+                    protein: 54,
+                    fat: 12,
+                    carbs: 68
+                },
+                dinner: {
+                    name: '鍋料理',
+                    items: ['鶏むね肉 120g', '豆腐 1/2丁', '野菜たっぷり', 'うどん 1玉'],
+                    calories: 500,
+                    protein: 48,
+                    fat: 8,
+                    carbs: 62
+                },
+                snack: {
+                    name: '間食',
+                    items: ['プロテインバー', 'チーズ 30g', 'キウイ 1個'],
+                    calories: 270,
+                    protein: 26,
+                    fat: 9,
+                    carbs: 22
+                }
+            },
+            {
+                day: '木曜日',
+                breakfast: {
+                    name: 'スクランブルエッグセット',
+                    items: ['全粒粉パン 2枚', 'スクランブルエッグ 2個分', 'サラダ', 'ヨーグルト'],
+                    calories: 460,
+                    protein: 28,
+                    fat: 13,
+                    carbs: 56
+                },
+                lunch: {
+                    name: 'マグロ丼',
+                    items: ['マグロ赤身 150g', '玄米ご飯 200g', 'わかめスープ', '野菜サラダ'],
+                    calories: 580,
+                    protein: 52,
+                    fat: 7,
+                    carbs: 75
+                },
+                dinner: {
+                    name: '豆腐ハンバーグ定食',
+                    items: ['豆腐ハンバーグ 200g', '玄米ご飯 150g', '温野菜', '味噌汁'],
+                    calories: 530,
+                    protein: 44,
+                    fat: 14,
+                    carbs: 58
+                },
+                snack: {
+                    name: '間食',
+                    items: ['プロテインシェイク', 'くるみ 15g', 'みかん 1個'],
+                    calories: 270,
+                    protein: 28,
+                    fat: 10,
+                    carbs: 20
+                }
+            },
+            {
+                day: '金曜日',
+                breakfast: {
+                    name: 'プロテインパンケーキ',
+                    items: ['プロテインパンケーキ 3枚', 'ギリシャヨーグルト', 'ベリー類', 'はちみつ少量'],
+                    calories: 490,
+                    protein: 35,
+                    fat: 10,
+                    carbs: 60
+                },
+                lunch: {
+                    name: '親子丼',
+                    items: ['鶏むね肉 150g', '卵 2個', '玄米ご飯 180g', 'サラダ', '味噌汁'],
+                    calories: 570,
+                    protein: 50,
+                    fat: 11,
+                    carbs: 70
+                },
+                dinner: {
+                    name: 'エビと野菜炒め',
+                    items: ['エビ 150g', '玄米ご飯 150g', 'カラフル野菜炒め', 'わかめスープ'],
+                    calories: 510,
+                    protein: 46,
+                    fat: 9,
+                    carbs: 60
+                },
+                snack: {
+                    name: '間食',
+                    items: ['カッテージチーズ', 'プロテインバー', 'いちご'],
+                    calories: 280,
+                    protein: 30,
+                    fat: 8,
+                    carbs: 25
+                }
+            },
+            {
+                day: '土曜日',
+                breakfast: {
+                    name: '和風モーニング',
+                    items: ['玄米ご飯 150g', '鮭の塩焼き 80g', '納豆', '温泉卵', '味噌汁'],
+                    calories: 475,
+                    protein: 32,
+                    fat: 12,
+                    carbs: 58
+                },
+                lunch: {
+                    name: 'ささみカツ定食',
+                    items: ['ささみカツ 150g', '玄米ご飯 180g', 'キャベツ千切り', 'わかめスープ'],
+                    calories: 590,
+                    protein: 54,
+                    fat: 10,
+                    carbs: 72
+                },
+                dinner: {
+                    name: 'しゃぶしゃぶ',
+                    items: ['豚ロース 150g', '野菜たっぷり', '豆腐', 'ポン酢', '雑穀米 150g'],
+                    calories: 520,
+                    protein: 48,
+                    fat: 13,
+                    carbs: 55
+                },
+                snack: {
+                    name: '間食',
+                    items: ['プロテインシェイク', 'ピーナッツバター 15g', 'バナナ 1/2本'],
+                    calories: 265,
+                    protein: 26,
+                    fat: 9,
+                    carbs: 22
+                }
+            },
+            {
+                day: '日曜日',
+                breakfast: {
+                    name: 'ボリューム朝食',
+                    items: ['全粒粉トースト 2枚', 'ゆで卵 2個', 'アボカド 1/4個', 'サラダ', 'ヨーグルト'],
+                    calories: 485,
+                    protein: 30,
+                    fat: 14,
+                    carbs: 58
+                },
+                lunch: {
+                    name: 'サーモン丼',
+                    items: ['サーモン刺身 150g', '玄米ご飯 200g', 'アボカド', 'サラダ', '味噌汁'],
+                    calories: 600,
+                    protein: 50,
+                    fat: 15,
+                    carbs: 68
+                },
+                dinner: {
+                    name: '鶏胸肉のトマト煮',
+                    items: ['鶏むね肉 150g', 'トマトソース煮込み', '玄米ご飯 150g', '温野菜'],
+                    calories: 505,
+                    protein: 48,
+                    fat: 10,
+                    carbs: 58
+                },
+                snack: {
+                    name: '間食',
+                    items: ['プロテインパンケーキ 1枚', 'ベリー類', 'アーモンド 15g'],
+                    calories: 270,
+                    protein: 26,
+                    fat: 10,
+                    carbs: 24
+                }
+            }
+        ];
+
+        // 初期化
+        function init() {
+            loadData();
+            updateDashboard();
+            renderWeeklyMenu();
+            updateMeals();
+            updateWorkouts();
+            updateWeightDisplay();
+            updateProgress();
+            updateRemainingNutrients();
+            
+            // 今日の日付を設定
+            const today = new Date();
+            const dateInput = document.getElementById('weightDate');
+            if(dateInput) {
+                dateInput.valueAsDate = today;
+            }
+        }
+
+        // データの読み込み
+        function loadData() {
+            const saved = localStorage.getItem('healthTrackerData');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    appData = { ...appData, ...parsed };
+                } catch(e) {
+                    console.error('データ読み込みエラー:', e);
+                }
+            }
+        }
+
+        // データの保存
+        function saveData() {
+            localStorage.setItem('healthTrackerData', JSON.stringify(appData));
+        }
+
+        // タブ切り替え
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            // グラフ更新
+            if (tabName === 'progress') {
+                setTimeout(updateProgress, 100);
+            } else if (tabName === 'weight') {
+                setTimeout(updateWeightChart, 100);
+            } else if (tabName === 'recommend') {
+                updateRemainingNutrients();
+            }
+        }
+
+        // テーマ切り替え
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+
+        // ダッシュボード更新
+        function updateDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayMeals = appData.meals[today] || [];
+            const todayWorkouts = appData.workouts[today] || [];
+            
+            // 摂取カロリー計算
+            let totalIntake = 0;
+            let totalProtein = 0;
+            let totalFat = 0;
+            let totalCarbs = 0;
+            
+            todayMeals.forEach(meal => {
+                totalIntake += meal.calories || 0;
+                totalProtein += meal.protein || 0;
+                totalFat += meal.fat || 0;
+                totalCarbs += meal.carbs || 0;
+            });
+            
+            // 消費カロリー計算
+            let totalBurn = 0;
+            todayWorkouts.forEach(workout => {
+                if (workout.type === 'cardio') {
+                    totalBurn += workout.calories || 0;
+                }
+            });
+            
+            // カロリー収支
+            const balance = totalIntake - (2220 + totalBurn);
+            
+            // 表示更新
+            document.getElementById('todayIntake').innerHTML = `${totalIntake} <span style="font-size: 18px;">kcal</span>`;
+            document.getElementById('todayBurn').innerHTML = `${totalBurn} <span style="font-size: 18px;">kcal</span>`;
+            document.getElementById('calorieBalance').innerHTML = `${balance > 0 ? '+' : ''}${balance} <span style="font-size: 18px;">kcal</span>`;
+            
+            document.getElementById('todayProtein').textContent = Math.round(totalProtein);
+            document.getElementById('todayFat').textContent = Math.round(totalFat);
+            document.getElementById('todayCarbs').textContent = Math.round(totalCarbs);
+            
+            // プログレスバー更新
+            updateProgressBar('intakeProgress', totalIntake, 1900);
+            updateProgressBar('burnProgress', totalBurn, 550);
+            updateProgressBar('proteinProgress', totalProtein, 178);
+            updateProgressBar('fatProgress', totalFat, 42);
+            updateProgressBar('carbsProgress', totalCarbs, 202);
+            
+            // 目標日までの日数計算
+            const targetDate = new Date(appData.profile.targetDate);
+            const today_date = new Date();
+            const daysRemaining = Math.ceil((targetDate - today_date) / (1000 * 60 * 60 * 24));
+            document.getElementById('daysRemaining').textContent = daysRemaining;
+            
+            // 体重情報更新
+            if (appData.weights.length > 0) {
+                const latestWeight = appData.weights[appData.weights.length - 1].weight;
+                const weightLost = appData.profile.startWeight - latestWeight;
+                const remaining = latestWeight - appData.profile.targetWeight;
+                
+                document.getElementById('currentWeight').innerHTML = `${latestWeight.toFixed(1)} <span style="font-size: 18px;">kg</span>`;
+                document.getElementById('weightToLose').innerHTML = `${remaining.toFixed(1)} <span class="stat-unit">kg</span>`;
+                
+                const progress = (weightLost / 15) * 100;
+                updateProgressBar('weightProgress', progress, 100);
+            }
+            
+            // アラート表示
+            updateGoalAlert(daysRemaining, balance);
+        }
+
+        // プログレスバー更新
+        function updateProgressBar(id, current, target) {
+            const elem = document.getElementById(id);
+            if(elem) {
+                const percentage = Math.min((current / target) * 100, 100);
+                elem.style.width = percentage + '%';
+            }
+        }
+
+        // 目標アラート更新
+        function updateGoalAlert(daysRemaining, balance) {
+            const alertDiv = document.getElementById('goalAlert');
+            if(!alertDiv) return;
+            
+            let alertClass = 'alert-success';
+            let message = '';
+            
+            if (balance <= -875) {
+                message = '✅ 素晴らしい！今日の目標を達成しています！';
+                alertClass = 'alert-success';
+            } else if (balance <= -500) {
+                message = '👍 良いペースです！あと少しで目標達成です。';
+                alertClass = 'alert-success';
+            } else if (balance <= 0) {
+                message = '⚠️ もう少し頑張りましょう。運動を追加するか、食事を調整してください。';
+                alertClass = 'alert-warning';
+            } else {
+                message = '🚨 カロリー収支がプラスです。目標達成のため、運動量を増やすか食事を見直しましょう。';
+                alertClass = 'alert-danger';
+            }
+            
+            alertDiv.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+        }
+
+        // 残量栄養素表示更新
+        function updateRemainingNutrients() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayMeals = appData.meals[today] || [];
+            
+            let consumedCalories = 0;
+            let consumedProtein = 0;
+            let consumedFat = 0;
+            let consumedCarbs = 0;
+            
+            todayMeals.forEach(meal => {
+                consumedCalories += meal.calories || 0;
+                consumedProtein += meal.protein || 0;
+                consumedFat += meal.fat || 0;
+                consumedCarbs += meal.carbs || 0;
+            });
+            
+            const remainingCalories = appData.profile.dailyCalorieTarget - consumedCalories;
+            const remainingProtein = appData.profile.proteinTarget - consumedProtein;
+            const remainingFat = appData.profile.fatTarget - consumedFat;
+            const remainingCarbs = appData.profile.carbsTarget - consumedCarbs;
+            
+            const caloriesElem = document.getElementById('remainingCalories');
+            const proteinElem = document.getElementById('remainingProtein');
+            const fatElem = document.getElementById('remainingFat');
+            const carbsElem = document.getElementById('remainingCarbs');
+            
+            if(caloriesElem) caloriesElem.innerHTML = `${Math.max(0, Math.round(remainingCalories))} <span class="stat-unit">kcal</span>`;
+            if(proteinElem) proteinElem.innerHTML = `${Math.max(0, Math.round(remainingProtein))} <span class="stat-unit">g</span>`;
+            if(fatElem) fatElem.innerHTML = `${Math.max(0, Math.round(remainingFat))} <span class="stat-unit">g</span>`;
+            if(carbsElem) carbsElem.innerHTML = `${Math.max(0, Math.round(remainingCarbs))} <span class="stat-unit">g</span>`;
+        }
+
+        // AIおすすめメニュー生成
+        function generateRecommendations() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayMeals = appData.meals[today] || [];
+            
+            // 現在の摂取状況
+            let consumedCalories = 0;
+            let consumedProtein = 0;
+            let consumedFat = 0;
+            let consumedCarbs = 0;
+            
+            todayMeals.forEach(meal => {
+                consumedCalories += meal.calories || 0;
+                consumedProtein += meal.protein || 0;
+                consumedFat += meal.fat || 0;
+                consumedCarbs += meal.carbs || 0;
+            });
+            
+            // 残り必要量
+            const remainingCalories = appData.profile.dailyCalorieTarget - consumedCalories;
+            const remainingProtein = appData.profile.proteinTarget - consumedProtein;
+            const remainingFat = appData.profile.fatTarget - consumedFat;
+            const remainingCarbs = appData.profile.carbsTarget - consumedCarbs;
+            
+            // どの食事がまだ記録されていないか確認
+            const recordedMealTypes = new Set(todayMeals.map(m => m.mealType));
+            const unrecordedMeals = ['breakfast', 'lunch', 'dinner', 'snack'].filter(type => !recordedMealTypes.has(type));
+            
+            if (unrecordedMeals.length === 0) {
+                alert('✅ 今日の食事はすべて記録済みです！');
+                return;
+            }
+            
+            if (remainingCalories <= 0) {
+                alert('⚠️ 今日の目標カロリーに達しています。');
+                return;
+            }
+            
+            // 各食事タイプごとの推奨カロリー配分
+            const mealCalorieRatios = {
+                breakfast: 0.25,
+                lunch: 0.35,
+                dinner: 0.30,
+                snack: 0.10
+            };
+            
+            // 残りの食事タイプに対してカロリーを配分
+            const totalRatio = unrecordedMeals.reduce((sum, type) => sum + mealCalorieRatios[type], 0);
+            
+            // おすすめメニューを生成
+            const recommendations = [];
+            
+            unrecordedMeals.forEach(mealType => {
+                const targetCalories = (remainingCalories * (mealCalorieRatios[mealType] / totalRatio));
+                const targetProtein = (remainingProtein * (mealCalorieRatios[mealType] / totalRatio));
+                const targetFat = (remainingFat * (mealCalorieRatios[mealType] / totalRatio));
+                const targetCarbs = (remainingCarbs * (mealCalorieRatios[mealType] / totalRatio));
+                
+                // 週間メニューから最適なものを選択
+                const bestMatch = findBestMenuMatch(mealType, targetCalories, targetProtein, targetFat, targetCarbs);
+                
+                if (bestMatch) {
+                    recommendations.push({
+                        mealType,
+                        menu: bestMatch,
+                        score: calculateMatchScore(bestMatch, targetCalories, targetProtein, targetFat, targetCarbs)
+                    });
+                }
+            });
+            
+            // 表示
+            displayRecommendations(recommendations, remainingCalories, remainingProtein, remainingFat, remainingCarbs);
+        }
+
+        // メニューマッチング
+        function findBestMenuMatch(mealType, targetCalories, targetProtein, targetFat, targetCarbs) {
+            let bestMatch = null;
+            let bestScore = Infinity;
+            
+            weeklyMenu.forEach(day => {
+                const meal = day[mealType];
+                if(!meal) return;
+                
+                const score = Math.abs(meal.calories - targetCalories) + 
+                             Math.abs(meal.protein - targetProtein) * 2 + 
+                             Math.abs(meal.fat - targetFat) * 2 + 
+                             Math.abs(meal.carbs - targetCarbs);
+                
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestMatch = meal;
+                }
+            });
+            
+            return bestMatch;
+        }
+
+        // マッチングスコア計算
+        function calculateMatchScore(meal, targetCalories, targetProtein, targetFat, targetCarbs) {
+            if(targetCalories <= 0 || targetProtein <= 0) return 100;
+            
+            const calorieMatch = Math.round((1 - Math.abs(meal.calories - targetCalories) / targetCalories) * 100);
+            const proteinMatch = Math.round((1 - Math.abs(meal.protein - targetProtein) / targetProtein) * 100);
+            const fatMatch = targetFat > 0 ? Math.round((1 - Math.abs(meal.fat - targetFat) / targetFat) * 100) : 100;
+            const carbsMatch = targetCarbs > 0 ? Math.round((1 - Math.abs(meal.carbs - targetCarbs) / targetCarbs) * 100) : 100;
+            
+            return Math.max(0, Math.round((calorieMatch + proteinMatch + fatMatch + carbsMatch) / 4));
+        }
+
+        // おすすめメニュー表示
+        function displayRecommendations(recommendations, remainingCalories, remainingProtein, remainingFat, remainingCarbs) {
+            const container = document.getElementById('recommendationsContainer');
+            if(!container) return;
+            
+            if (recommendations.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-text">おすすめメニューがありません</div></div>';
+                return;
+            }
+            
+            const mealTypeNames = {
+                breakfast: '🌅 朝食',
+                lunch: '☀️ 昼食',
+                dinner: '🌙 夕食',
+                snack: '🍎 間食'
+            };
+            
+            let totalRecommendedCalories = 0;
+            let totalRecommendedProtein = 0;
+            let totalRecommendedFat = 0;
+            let totalRecommendedCarbs = 0;
+            
+            recommendations.forEach(rec => {
+                totalRecommendedCalories += rec.menu.calories;
+                totalRecommendedProtein += rec.menu.protein;
+                totalRecommendedFat += rec.menu.fat;
+                totalRecommendedCarbs += rec.menu.carbs;
+            });
+            
+            let html = `
+                <div class="card" style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 16px;">📝 推奨される合計栄養素</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">カロリー</div>
+                            <div class="stat-value">${totalRecommendedCalories} <span class="stat-unit">/ ${Math.round(remainingCalories)} kcal</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">タンパク質</div>
+                            <div class="stat-value">${Math.round(totalRecommendedProtein)} <span class="stat-unit">/ ${Math.round(remainingProtein)} g</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">脂質</div>
+                            <div class="stat-value">${Math.round(totalRecommendedFat)} <span class="stat-unit">/ ${Math.round(remainingFat)} g</span></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">炭水化物</div>
+                            <div class="stat-value">${Math.round(totalRecommendedCarbs)} <span class="stat-unit">/ ${Math.round(remainingCarbs)} g</span></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3 style="margin-bottom: 20px;">🍽️ 今日のおすすめメニュー</h3>
+                <div class="menu-grid">
+            `;
+            
+            recommendations.forEach(rec => {
+                const menuStr = JSON.stringify(rec.menu).replace(/"/g, '&quot;');
+                html += `
+                    <div class="menu-card" onclick='addRecommendedMenu(${menuStr}, "${rec.mealType}")' style="border: 2px solid var(--primary-color);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div class="menu-day">AI推奨メニュー</div>
+                            <span class="badge badge-success">${rec.score}% マッチ</span>
+                        </div>
+                        <div class="menu-meal-type">${mealTypeNames[rec.mealType]}: ${rec.menu.name}</div>
+                        <ul class="menu-items">
+                            ${rec.menu.items.map(item => `<li>• ${item}</li>`).join('')}
+                        </ul>
+                        <div class="menu-nutrients">
+                            <span>${rec.menu.calories} kcal</span>
+                            <span>P: ${rec.menu.protein}g</span>
+                            <span>F: ${rec.menu.fat}g</span>
+                            <span>C: ${rec.menu.carbs}g</span>
+                        </div>
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); text-align: center; color: var(--primary-color); font-weight: 600; font-size: 14px;">
+                            タップして追加 →
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 推奨メニューを追加
+        function addRecommendedMenu(menu, mealType) {
+            addMenuToMeal(menu, mealType);
+        }
+
+        // 週間メニュー表示
+        function renderWeeklyMenu() {
+            const container = document.getElementById('weeklyMenuContainer');
+            if(!container) return;
+            
+            container.innerHTML = '';
+            
+            weeklyMenu.forEach((day, dayIndex) => {
+                ['breakfast', 'lunch', 'dinner', 'snack'].forEach(mealType => {
+                    const meal = day[mealType];
+                    if(!meal) return;
+                    
+                    const card = document.createElement('div');
+                    card.className = 'menu-card';
+                    card.onclick = () => addMenuToMeal(meal, mealType);
+                    
+                    const mealTypeNames = {
+                        breakfast: '🌅 朝食',
+                        lunch: '☀️ 昼食',
+                        dinner: '🌙 夕食',
+                        snack: '🍎 間食'
+                    };
+                    
+                    card.innerHTML = `
+                        <div class="menu-day">${day.day}</div>
+                        <div class="menu-meal-type">${mealTypeNames[mealType]}: ${meal.name}</div>
+                        <ul class="menu-items">
+                            ${meal.items.map(item => `<li>• ${item}</li>`).join('')}
+                        </ul>
+                        <div class="menu-nutrients">
+                            <span>${meal.calories} kcal</span>
+                            <span>P: ${meal.protein}g</span>
+                            <span>F: ${meal.fat}g</span>
+                            <span>C: ${meal.carbs}g</span>
+                        </div>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+            });
+        }
+
+        // メニューから食事追加
+        function addMenuToMeal(meal, mealType) {
+            const today = new Date().toISOString().split('T')[0];
+            if (!appData.meals[today]) {
+                appData.meals[today] = [];
+            }
+            
+            const foodItem = {
+                id: Date.now(),
+                mealType: mealType,
+                name: meal.name,
+                calories: meal.calories,
+                protein: meal.protein,
+                fat: meal.fat,
+                carbs: meal.carbs,
+                amount: 1
+            };
+            
+            appData.meals[today].push(foodItem);
+            saveData();
+            updateMeals();
+            updateDashboard();
+            updateRemainingNutrients();
+            
+            const mealNames = {breakfast: '朝食', lunch: '昼食', dinner: '夕食', snack: '間食'};
+            alert(`✅ ${meal.name}を${mealNames[mealType]}に追加しました！`);
+        }
+
+        // 食事記録更新
+        function updateMeals() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayMeals = appData.meals[today] || [];
+            
+            const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
+            
+            mealTypes.forEach(type => {
+                const items = todayMeals.filter(meal => meal.mealType === type);
+                const container = document.getElementById(`${type}Items`);
+                const totalElement = document.getElementById(`${type}Total`);
+                
+                if(!container || !totalElement) return;
+                
+                let total = 0;
+                container.innerHTML = '';
+                
+                if (items.length === 0) {
+                    container.innerHTML = '<div class="empty-state" style="padding: 20px;"><div class="empty-state-text" style="font-size: 14px;">まだ記録がありません</div></div>';
+                } else {
+                    items.forEach(item => {
+                        total += item.calories || 0;
+                        const div = document.createElement('div');
+                        div.className = 'food-item';
+                        div.innerHTML = `
+                            <div class="food-info">
+                                <div class="food-name">${item.name}</div>
+                                <div class="food-nutrients">
+                                    ${item.calories} kcal | P: ${item.protein}g | F: ${item.fat}g | C: ${item.carbs}g
+                                </div>
+                            </div>
+                            <div class="food-actions">
+                                <button class="btn-icon" onclick="deleteFood('${today}', ${item.id})" title="削除">🗑️</button>
+                            </div>
+                        `;
+                        container.appendChild(div);
+                    });
+                }
+                
+                totalElement.textContent = `${total} kcal`;
+            });
+        }
+
+        // 食品追加モーダルを開く
+        function openAddFoodModal(mealType = 'breakfast') {
+            document.getElementById('mealType').value = mealType;
+            document.getElementById('addFoodModal').classList.add('active');
+        }
+
+        // モーダルを閉じる
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // 食品追加
+        function addFood() {
+            const mealType = document.getElementById('mealType').value;
+            const name = document.getElementById('foodName').value;
+            const calories = parseFloat(document.getElementById('foodCalories').value) || 0;
+            const amount = parseFloat(document.getElementById('foodAmount').value) || 0;
+            const protein = parseFloat(document.getElementById('foodProtein').value) || 0;
+            const fat = parseFloat(document.getElementById('foodFat').value) || 0;
+            const carbs = parseFloat(document.getElementById('foodCarbs').value) || 0;
+            
+            if (!name || !calories) {
+                alert('食品名とカロリーを入力してください');
+                return;
+            }
+            
+            const today = new Date().toISOString().split('T')[0];
+            if (!appData.meals[today]) {
+                appData.meals[today] = [];
+            }
+            
+            appData.meals[today].push({
+                id: Date.now(),
+                mealType,
+                name,
+                calories,
+                amount,
+                protein,
+                fat,
+                carbs
+            });
+            
+            saveData();
+            updateMeals();
+            updateDashboard();
+            updateRemainingNutrients();
+            closeModal('addFoodModal');
+            
+            // フォームリセット
+            document.getElementById('foodName').value = '';
+            document.getElementById('foodCalories').value = '';
+            document.getElementById('foodAmount').value = '';
+            document.getElementById('foodProtein').value = '';
+            document.getElementById('foodFat').value = '';
+            document.getElementById('foodCarbs').value = '';
+        }
+
+        // 食品削除
+        function deleteFood(date, id) {
+            if (!confirm('この食品を削除しますか？')) return;
+            
+            appData.meals[date] = appData.meals[date].filter(meal => meal.id !== id);
+            saveData();
+            updateMeals();
+            updateDashboard();
+            updateRemainingNutrients();
+        }
+
+        // トレーニング追加モーダルを開く
+        function openAddWorkoutModal(type) {
+            document.getElementById('workoutType').value = type;
+            
+            if (type === 'strength') {
+                document.getElementById('workoutModalTitle').textContent = '筋トレを追加';
+                document.getElementById('strengthForm').style.display = 'block';
+                document.getElementById('cardioForm').style.display = 'none';
+            } else {
+                document.getElementById('workoutModalTitle').textContent = '有酸素運動を追加';
+                document.getElementById('strengthForm').style.display = 'none';
+                document.getElementById('cardioForm').style.display = 'block';
+            }
+            
+            document.getElementById('addWorkoutModal').classList.add('active');
+        }
+
+        // トレーニング追加
+        function addWorkout() {
+            const type = document.getElementById('workoutType').value;
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (!appData.workouts[today]) {
+                appData.workouts[today] = [];
+            }
+            
+            let workout;
+            
+            if (type === 'strength') {
+                const name = document.getElementById('exerciseName').value;
+                const weight = parseFloat(document.getElementById('exerciseWeight').value) || 0;
+                const sets = parseInt(document.getElementById('exerciseSets').value) || 0;
+                const reps = parseInt(document.getElementById('exerciseReps').value) || 0;
+                
+                if (!name || !weight || !sets || !reps) {
+                    alert('すべての項目を入力してください');
+                    return;
+                }
+                
+                workout = {
+                    id: Date.now(),
+                    type: 'strength',
+                    name,
+                    weight,
+                    sets,
+                    reps
+                };
+            } else {
+                const cardioType = document.getElementById('cardioType').value;
+                const minutes = parseInt(document.getElementById('cardioMinutes').value) || 0;
+                const calories = parseInt(document.getElementById('cardioCalories').value) || 0;
+                
+                if (!minutes || !calories) {
+                    alert('時間と消費カロリーを入力してください');
+                    return;
+                }
+                
+                const typeNames = {
+                    running: 'ランニング',
+                    walking: 'ウォーキング',
+                    cycling: 'サイクリング',
+                    swimming: '水泳',
+                    elliptical: 'エリプティカル',
+                    stairclimber: 'ステアクライマー'
+                };
+                
+                workout = {
+                    id: Date.now(),
+                    type: 'cardio',
+                    name: typeNames[cardioType],
+                    minutes,
+                    calories
+                };
+            }
+            
+            appData.workouts[today].push(workout);
+            saveData();
+            updateWorkouts();
+            updateDashboard();
+            closeModal('addWorkoutModal');
+            
+            // フォームリセット
+            document.getElementById('exerciseName').value = '';
+            document.getElementById('exerciseWeight').value = '';
+            document.getElementById('exerciseSets').value = '';
+            document.getElementById('exerciseReps').value = '';
+            document.getElementById('cardioMinutes').value = '';
+            document.getElementById('cardioCalories').value = '';
+        }
+
+        // トレーニング表示更新
+        function updateWorkouts() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayWorkouts = appData.workouts[today] || [];
+            
+            const strengthWorkouts = todayWorkouts.filter(w => w.type === 'strength');
+            const cardioWorkouts = todayWorkouts.filter(w => w.type === 'cardio');
+            
+            // 筋トレ表示
+            const strengthContainer = document.getElementById('strengthWorkouts');
+            if(strengthContainer) {
+                if (strengthWorkouts.length === 0) {
+                    strengthContainer.innerHTML = '<div class="empty-state" style="padding: 30px;"><div class="empty-state-text">まだ記録がありません</div></div>';
+                } else {
+                    strengthContainer.innerHTML = strengthWorkouts.map(workout => `
+                        <div class="workout-entry">
+                            <div class="workout-header">
+                                <div class="workout-name">${workout.name}</div>
+                                <button class="btn-icon" onclick="deleteWorkout('${today}', ${workout.id})" title="削除">🗑️</button>
+                            </div>
+                            <div class="workout-details">
+                                ${workout.weight}kg × ${workout.reps}回 × ${workout.sets}セット
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+            
+            // 有酸素運動表示
+            const cardioContainer = document.getElementById('cardioWorkouts');
+            let totalCalories = 0;
+            
+            if(cardioContainer) {
+                if (cardioWorkouts.length === 0) {
+                    cardioContainer.innerHTML = '<div class="empty-state" style="padding: 30px;"><div class="empty-state-text">まだ記録がありません</div></div>';
+                } else {
+                    cardioContainer.innerHTML = cardioWorkouts.map(workout => {
+                        totalCalories += workout.calories || 0;
+                        return `
+                            <div class="workout-entry">
+                                <div class="workout-header">
+                                    <div class="workout-name">${workout.name}</div>
+                                    <button class="btn-icon" onclick="deleteWorkout('${today}', ${workout.id})" title="削除">🗑️</button>
+                                </div>
+                                <div class="workout-details">
+                                    ${workout.minutes}分 | ${workout.calories} kcal消費
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+            
+            // 消費カロリー表示
+            const workoutCaloriesElem = document.getElementById('workoutCalories');
+            if(workoutCaloriesElem) {
+                workoutCaloriesElem.textContent = totalCalories;
+            }
+            updateProgressBar('workoutProgress', totalCalories, 550);
+        }
+
+        // トレーニング削除
+        function deleteWorkout(date, id) {
+            if (!confirm('このトレーニングを削除しますか？')) return;
+            
+            appData.workouts[date] = appData.workouts[date].filter(w => w.id !== id);
+            saveData();
+            updateWorkouts();
+            updateDashboard();
+        }
+
+        // 体重記録モーダルを開く
+        function openAddWeightModal() {
+            document.getElementById('addWeightModal').classList.add('active');
+        }
+
+        // 体重記録追加
+        function addWeight() {
+            const date = document.getElementById('weightDate').value;
+            const weight = parseFloat(document.getElementById('weightValue').value);
+            const bodyFat = parseFloat(document.getElementById('bodyFatValue').value);
+            
+            if (!date || !weight) {
+                alert('日付と体重を入力してください');
+                return;
+            }
+            
+            // 既存の日付を削除
+            appData.weights = appData.weights.filter(w => w.date !== date);
+            
+            appData.weights.push({
+                date,
+                weight,
+                bodyFat: bodyFat || null
+            });
+            
+            // 日付順にソート
+            appData.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            saveData();
+            updateWeightDisplay();
+            updateWeightChart();
+            updateDashboard();
+            closeModal('addWeightModal');
+            
+            // フォームリセット
+            document.getElementById('weightValue').value = '';
+            document.getElementById('bodyFatValue').value = '';
+        }
+
+        // 体重表示更新
+        function updateWeightDisplay() {
+            if (appData.weights.length === 0) {
+                const historyElem = document.getElementById('weightHistory');
+                if(historyElem) {
+                    historyElem.innerHTML = '<div class="empty-state"><div class="empty-state-text">まだ記録がありません</div></div>';
+                }
+                return;
+            }
+            
+            const latestWeight = appData.weights[appData.weights.length - 1];
+            const weightChange = appData.profile.startWeight - latestWeight.weight;
+            const remaining = latestWeight.weight - appData.profile.targetWeight;
+            const achievement = (weightChange / 15) * 100;
+            
+            // BMI計算
+            const heightM = appData.profile.height / 100;
+            const currentBMI = latestWeight.weight / (heightM * heightM);
+            
+            const latestWeightElem = document.getElementById('latestWeight');
+            const weightChangeElem = document.getElementById('weightChange');
+            const remainingWeightElem = document.getElementById('remainingWeight');
+            const achievementRateElem = document.getElementById('achievementRate');
+            const currentBMIElem = document.getElementById('currentBMI');
+            
+            if(latestWeightElem) latestWeightElem.textContent = latestWeight.weight.toFixed(1);
+            if(weightChangeElem) weightChangeElem.textContent = `開始時から ${weightChange >= 0 ? '-' : '+'}${Math.abs(weightChange).toFixed(1)} kg`;
+            if(remainingWeightElem) remainingWeightElem.textContent = remaining.toFixed(1);
+            if(achievementRateElem) achievementRateElem.textContent = Math.round(achievement);
+            if(currentBMIElem) currentBMIElem.textContent = currentBMI.toFixed(1);
+            
+            if (latestWeight.bodyFat) {
+                const latestBodyFatElem = document.getElementById('latestBodyFat');
+                if(latestBodyFatElem) latestBodyFatElem.textContent = latestWeight.bodyFat.toFixed(1);
+                
+                // 初回の体脂肪率がある場合
+                const firstBodyFat = appData.weights.find(w => w.bodyFat);
+                if (firstBodyFat) {
+                    const bodyFatChange = firstBodyFat.bodyFat - latestWeight.bodyFat;
+                    const bodyFatChangeElem = document.getElementById('bodyFatChange');
+                    if(bodyFatChangeElem) {
+                        bodyFatChangeElem.textContent = `${bodyFatChange >= 0 ? '-' : '+'}${Math.abs(bodyFatChange).toFixed(1)}%`;
+                    }
+                }
+            }
+            
+            // 履歴表示
+            const historyContainer = document.getElementById('weightHistory');
+            if(historyContainer) {
+                historyContainer.innerHTML = appData.weights.slice().reverse().map(record => {
+                    const change = record.weight - appData.profile.startWeight;
+                    const badgeClass = change < -1 ? 'badge-success' : change < 0 ? 'badge-warning' : 'badge-danger';
+                    
+                    return `
+                        <div class="food-item">
+                            <div class="food-info">
+                                <div class="food-name">${record.date}</div>
+                                <div class="food-nutrients">
+                                    体重: ${record.weight.toFixed(1)} kg
+                                    ${record.bodyFat ? `| 体脂肪率: ${record.bodyFat.toFixed(1)}%` : ''}
+                                </div>
+                            </div>
+                            <div class="food-actions">
+                                <span class="badge ${badgeClass}">${change >= 0 ? '+' : ''}${change.toFixed(1)} kg</span>
+                                <button class="btn-icon" onclick="deleteWeight('${record.date}')" title="削除">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            updateWeightChart();
+        }
+
+        // 体重削除
+        function deleteWeight(date) {
+            if (!confirm('この記録を削除しますか？')) return;
+            
+            appData.weights = appData.weights.filter(w => w.date !== date);
+            saveData();
+            updateWeightDisplay();
+            updateDashboard();
+        }
+
+        // 体重グラフ更新
+        let weightChart = null;
+        function updateWeightChart() {
+            const canvas = document.getElementById('weightChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            if (weightChart) {
+                weightChart.destroy();
+            }
+            
+            const labels = appData.weights.map(w => w.date);
+            const weights = appData.weights.map(w => w.weight);
+            const targetLine = appData.weights.map(() => appData.profile.targetWeight);
+            
+            weightChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '体重 (kg)',
+                            data: weights,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: '目標体重',
+                            data: targetLine,
+                            borderColor: '#10b981',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: appData.profile.targetWeight - 2,
+                            max: appData.profile.startWeight + 2
+                        }
+                    }
+                }
+            });
+        }
+
+        // 進捗管理更新
+        let calorieChart = null;
+        let pfcChart = null;
+        
+        function updateProgress() {
+            updateCalorieChart();
+            updatePFCChart();
+            updateWeeklySummary();
+            updateMonthlyPrediction();
+        }
+
+        // カロリー収支グラフ
+        function updateCalorieChart() {
+            const canvas = document.getElementById('calorieChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            if (calorieChart) {
+                calorieChart.destroy();
+            }
+            
+            // 過去7日間のデータ
+            const dates = [];
+            const intakes = [];
+            const burns = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().split('T')[0];
+                dates.push(dateStr.substring(5));
+                
+                const meals = appData.meals[dateStr] || [];
+                const workouts = appData.workouts[dateStr] || [];
+                
+                const intake = meals.reduce((sum, m) => sum + (m.calories || 0), 0);
+                const burn = workouts.filter(w => w.type === 'cardio').reduce((sum, w) => sum + (w.calories || 0), 0);
+                
+                intakes.push(intake);
+                burns.push(burn);
+            }
+            
+            calorieChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: '摂取カロリー',
+                            data: intakes,
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        },
+                        {
+                            label: '運動消費カロリー',
+                            data: burns,
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // PFCバランスグラフ
+        function updatePFCChart() {
+            const canvas = document.getElementById('pfcChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            if (pfcChart) {
+                pfcChart.destroy();
+            }
+            
+            // 過去7日間のデータ
+            const dates = [];
+            const proteins = [];
+            const fats = [];
+            const carbs = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().split('T')[0];
+                dates.push(dateStr.substring(5));
+                
+                const meals = appData.meals[dateStr] || [];
+                
+                proteins.push(meals.reduce((sum, m) => sum + (m.protein || 0), 0));
+                fats.push(meals.reduce((sum, m) => sum + (m.fat || 0), 0));
+                carbs.push(meals.reduce((sum, m) => sum + (m.carbs || 0), 0));
+            }
+            
+            pfcChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'タンパク質 (g)',
+                            data: proteins,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: '脂質 (g)',
+                            data: fats,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: '炭水化物 (g)',
+                            data: carbs,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // 週間サマリー
+        function updateWeeklySummary() {
+            const container = document.getElementById('weeklySummary');
+            if(!container) return;
+            
+            let totalIntake = 0;
+            let totalBurn = 0;
+            let totalProtein = 0;
+            let days = 0;
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().split('T')[0];
+                
+                const meals = appData.meals[dateStr] || [];
+                const workouts = appData.workouts[dateStr] || [];
+                
+                if (meals.length > 0 || workouts.length > 0) {
+                    days++;
+                    totalIntake += meals.reduce((sum, m) => sum + (m.calories || 0), 0);
+                    totalBurn += workouts.filter(w => w.type === 'cardio').reduce((sum, w) => sum + (w.calories || 0), 0);
+                    totalProtein += meals.reduce((sum, m) => sum + (m.protein || 0), 0);
+                }
+            }
+            
+            const avgIntake = days > 0 ? Math.round(totalIntake / days) : 0;
+            const avgBurn = days > 0 ? Math.round(totalBurn / days) : 0;
+            const avgProtein = days > 0 ? Math.round(totalProtein / days) : 0;
+            const avgBalance = avgIntake - (2220 + avgBurn);
+            
+            container.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-label">平均摂取カロリー</div>
+                    <div class="stat-value">${avgIntake} <span class="stat-unit">kcal</span></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">平均運動消費</div>
+                    <div class="stat-value">${avgBurn} <span class="stat-unit">kcal</span></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">平均タンパク質</div>
+                    <div class="stat-value">${avgProtein} <span class="stat-unit">g</span></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">平均カロリー収支</div>
+                    <div class="stat-value">${avgBalance > 0 ? '+' : ''}${avgBalance} <span class="stat-unit">kcal</span></div>
+                </div>
+            `;
+        }
+
+        // 月次予測
+        function updateMonthlyPrediction() {
+            const container = document.getElementById('monthlyPrediction');
+            if(!container) return;
+            
+            const targetDate = new Date(appData.profile.targetDate);
+            const today = new Date();
+            const monthsRemaining = Math.ceil((targetDate - today) / (1000 * 60 * 60 * 24 * 30));
+            
+            const currentWeight = appData.weights.length > 0 ? 
+                appData.weights[appData.weights.length - 1].weight : appData.profile.startWeight;
+            const remaining = currentWeight - appData.profile.targetWeight;
+            const monthlyTarget = remaining / monthsRemaining;
+            
+            let html = '<div class="stats-grid">';
+            
+            for (let i = 1; i <= monthsRemaining && i <= 4; i++) {
+                const targetWeight = currentWeight - (monthlyTarget * i);
+                const monthDate = new Date();
+                monthDate.setMonth(monthDate.getMonth() + i);
+                
+                html += `
+                    <div class="stat-item">
+                        <div class="stat-label">${monthDate.getFullYear()}年${monthDate.getMonth() + 1}月目標</div>
+                        <div class="stat-value">${targetWeight.toFixed(1)} <span class="stat-unit">kg</span></div>
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+                            -${(monthlyTarget * i).toFixed(1)} kg
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // データエクスポート
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `health-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // データインポート
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (confirm('既存のデータを上書きしますか？')) {
+                        appData = imported;
+                        saveData();
+                        init();
+                        alert('✅ データを正常にインポートしました');
+                    }
+                } catch (error) {
+                    alert('❌ データのインポートに失敗しました');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // テーマの初期化
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+
+        // ページロード時に初期化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
